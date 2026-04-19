@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#0f172a">
+    <meta name="description" content="Bekido Calc Pro v2 - แอปพลิเคชันคำนวณอัตราการเดินเครื่องสำหรับวิศวกรโรงงาน">
+    <title>Bekido Calc Pro v2</title>
+    
+    <!-- PWA & Safari iOS Support -->
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Bekido Calc">
+    
+    <link rel="stylesheet" href="style.css">
+    <style>
+        /* Force print colors */
+        @media print {
+            * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <header>
+        <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; margin-bottom: 30px;">
+            <img src="logo.png" alt="ADVICS Logo" style="height: 140px; border-radius: 10px;">
+            <div style="text-align: left;">
+                <p class="subtitle" style="margin-bottom: 2px; font-size: 11px; opacity: 0.7; font-weight: 500;">ADVICS Manufacturing (Thailand) Co., Ltd.</p>
+                <h1 style="font-size: 28px; margin: 0;">Bekido Calc Pro</h1>
+            </div>
+        </div>
+    </header>
+
+    <!-- Input Section -->
+    <div class="card no-print">
+        <div class="input-group">
+            <label for="lineName">สถานีเครื่องจักร / Line Name</label>
+            <div class="input-wrapper">
+                <input type="text" id="lineName" placeholder="เช่น Line A / M/C 01">
+            </div>
+        </div>
+
+        <div class="input-group">
+            <label for="okCount">จำนวนงานที่ผลิตได้ OK</label>
+            <div class="input-wrapper">
+                <input type="number" id="okCount" class="has-unit" placeholder="0" inputmode="numeric">
+                <span class="unit">Pcs</span>
+            </div>
+        </div>
+
+        <div class="input-group">
+            <label for="ngCount">จำนวนงานเสีย NG</label>
+            <div class="input-wrapper">
+                <input type="number" id="ngCount" class="has-unit" placeholder="0" inputmode="numeric">
+                <span class="unit">Pcs</span>
+            </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+            <div class="input-group">
+                <label for="cycleTime">Cycle Time Line</label>
+                <div class="input-wrapper">
+                    <input type="number" id="cycleTime" class="has-unit" step="0.1" placeholder="0.0" inputmode="decimal">
+                    <span class="unit">Sec</span>
+                </div>
+            </div>
+            <div class="input-group">
+                <label for="prodTime">เวลาผลิตจริง</label>
+                <div class="input-wrapper">
+                    <input type="number" id="prodTime" class="has-unit" placeholder="0" inputmode="numeric">
+                    <span class="unit">Min</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="input-group">
+            <label for="manPower">Man Power</label>
+            <div class="input-wrapper">
+                <input type="number" id="manPower" class="has-unit" placeholder="0" inputmode="numeric">
+                <span class="unit">Person</span>
+            </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 12px; margin-top: 10px;">
+            <button class="btn-primary" onclick="calculate()">คำนวณประสิทธิภาพ</button>
+            <button class="btn-secondary no-print" onclick="resetForm()" style="margin-top: 10px; border-radius: 14px; background: rgba(255,255,255,0.05);">ล้างข้อมูล</button>
+        </div>
+    </div>
+
+    <!-- Results Section -->
+    <div id="resultArea" class="card">
+        <div class="print-only" style="display: none; margin-bottom: 20px; border-bottom: 2px solid var(--primary-color); padding-bottom: 20px;">
+            <h2 style="color: #0f172a; margin: 0 0 15px 0; font-size: 22px; text-align: center; text-transform: uppercase; letter-spacing: 1.5px;">Bekido Report</h2>
+            <div style="display: flex; align-items: center; gap: 20px;">
+                <img src="logo.png" alt="ADVICS Logo" style="height: 120px;">
+                <div style="text-align: left;">
+                    <p style="font-size: 12px; color: #000; margin: 0; font-weight: 600; opacity: 0.8;">ADVICS Manufacturing (Thailand) Co., Ltd.</p>
+                    <p style="font-size: 11px; color: #64748b; margin-top: 3px;">Generated on <span id="printDate"></span></p>
+                </div>
+            </div>
+        </div>
+
+        <div id="resLine" style="font-size: 22px; font-weight: 700; margin-bottom: 15px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 10px; color: var(--primary-color);">Line Status</div>
+        
+        <div class="gauge-container">
+            <div id="bekidoGauge" class="gauge" style="--percentage: 0;">
+                <div class="gauge-inner">
+                    <span id="gaugeVal" class="gauge-val">0%</span>
+                    <span class="val-label">Bekido</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="result-grid">
+            <div class="result-item">
+                <span id="resBekido" class="val-big">0%</span>
+                <span class="val-label">อัตราเดินเครื่อง</span>
+            </div>
+            <div class="result-item">
+                <span id="resNG" class="val-big" style="color: var(--danger-color);">0%</span>
+                <span class="val-label">อัตราของเสีย</span>
+            </div>
+        </div>
+
+        <div id="resDetailText" style="font-size: 14px; color: var(--text-secondary); text-align: center; margin-bottom: 15px; padding: 10px; background: rgba(255,255,255,0.03); border-radius: 10px;">
+            Details: -
+        </div>
+
+        <div class="print-only" style="display: none; margin-top: 20px;">
+            <table style="width: 100%; border-collapse: collapse; font-size: 14px; color: #000;">
+                <thead>
+                    <tr style="background: #f1f5f9;">
+                        <th style="border: 1px solid #cbd5e1; padding: 8px;">OK (Pcs)</th>
+                        <th style="border: 1px solid #cbd5e1; padding: 8px;">NG (Pcs)</th>
+                        <th style="border: 1px solid #cbd5e1; padding: 8px;">Cycle Time (s)</th>
+                        <th style="border: 1px solid #cbd5e1; padding: 8px;">Prod Time (m)</th>
+                        <th style="border: 1px solid #cbd5e1; padding: 8px;">Man Power</th>
+                    </tr>
+                </thead>
+                <tbody id="printTableBody">
+                    <!-- Injected by JS -->
+                </tbody>
+            </table>
+        </div>
+
+        <button class="btn-primary no-print" style="background: linear-gradient(135deg, var(--success-color), #16a34a);" onclick="exportPDF()">ออกรายงาน PDF / พิมพ์</button>
+    </div>
+
+
+    <footer style="text-align: center; margin-top: 30px; font-size: 10px; color: var(--text-secondary);" class="no-print">
+        &copy; 2024 Bekido Calc Pro - Engineer Assistant
+    </footer>
+</div>
+
+<script src="main.js"></script>
+<script>
+    // Register Service Worker
+    if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+            navigator.serviceWorker.register('sw.js').then(reg => {
+                console.log('SW Registered');
+            }).catch(err => {
+                console.log('SW Registration Failed', err);
+            });
+        });
+    }
+
+</script>
+
+</body>
+</html>
